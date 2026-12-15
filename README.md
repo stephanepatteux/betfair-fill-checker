@@ -62,9 +62,9 @@ Open http://127.0.0.1:5057/. The stake box starts at 100. Changing it does **not
 
 ## Credits
 
-Each request costs one credit. The first start spends up to three: two event lists and one order book. After that the script asks for that same book every 60 seconds (`SAMPLE_SECONDS = 60` in `app.py`). Left on all month, that is about 43,000 credits, close to the 50,000 on the Starter plan this site's key matches. Run it while you are at the computer, or change `60` to `120`. Do not set it below 60 while you are learning.
+Each request costs one credit. The first start spends up to three: two event lists and one order book. After that the script asks for that same book every 60 seconds (`SAMPLE_SECONDS = 60` in `app.py`). Left on all month, that is about 43,000 credits, close to the 50,000 on the Starter plan this site's key matches. Run it while you are at the computer, or change `60` to `120`. Do not set it below 60 while you are learning. If the event list is empty, the script stops calling. A rejected key stops it too.
 
-The key this site uses matches Starter: 50,000 credits a month and 60 requests a minute. In-play markets are switched on for that key. They are not included on every plan. A 401 means the key is wrong. A 403 means that plan cannot make the call.
+The key this site uses matches Starter: 50,000 credits a month and 60 requests a minute. In-play markets are switched on for that key. They are not included on every plan. A 401 means the key is wrong, and the script stops so it does not keep spending credits. A 403 means that plan cannot make the call.
 
 ## What the page calculates
 

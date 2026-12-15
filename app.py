@@ -102,13 +102,15 @@ def choose_market(payload):
 
 
 def sample():
-    if not state.get("event_id"):
+    # List events once. An empty list must not call the API again every minute.
+    if not state.get("listed"):
+        state["listed"] = True
         event_id, title = choose_event()
         state["event_id"] = event_id
         state["event"] = title
-        if not event_id:
-            state["notice"] = "No Betfair event was listed."
-            return
+    if not state.get("event_id"):
+        state["notice"] = "No Betfair event was listed. Stop the script and start it again later."
+        return
     event_id = state["event_id"]
     book = api_get(
         "/events/" + event_id + "/exchange/orderbook/snapshot",
@@ -159,12 +161,19 @@ def page(stake, side):
         taken_by_price = {
             round(level["price"], 2): level["taken"] for level in fill.get("levels") or []
         }
-        for level in levels[:DEPTH]:
+        usable = []
+        for level in levels:
             try:
                 price = float(level.get("price"))
                 size = float(level.get("size"))
             except (TypeError, ValueError):
                 continue
+            if price <= 1 or size <= 0:
+                continue
+            usable.append((price, size))
+        # Back: highest price first. Lay: lowest price first. Same order as the fill.
+        usable.sort(reverse=(side == "back"))
+        for price, size in usable[:DEPTH]:
             taken = taken_by_price.get(round(price, 2), 0.0)
             rows_html.append(
                 "<tr><td>"
@@ -229,7 +238,7 @@ def page(stake, side):
         + str(state.get("credits") or 0)
         + ". This refresh did not call the API.</p>"
         "<form><label>Stake <input name='stake' value='"
-        + esc(stake)
+        + esc(int(stake) if float(stake).is_integer() else stake)
         + "'></label> "
         "<label>Side <select name='side'>"
         "<option value='back'"
@@ -250,6 +259,11 @@ def loop():
         with lock:
             try:
                 sample()
+            except RuntimeError as exc:
+                state["notice"] = str(exc)
+                # A rejected key must not keep spending a credit every minute.
+                if "401" in str(exc):
+                    return
             except Exception as exc:
                 state["notice"] = str(exc)
         time.sleep(SAMPLE_SECONDS)
